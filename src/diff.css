@@ -1,0 +1,33 @@
+.drw-panel { padding:12px; color:#e6edf8; font:12px/1.5 system-ui,-apple-system,sans-serif; }
+.drw-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.drw-row { display:flex; align-items:center; gap:6px; }
+.drw-input { flex:1; background:#0e1524; color:#e6edf8; border:1px solid #ffffff28; border-radius:6px; padding:5px 8px; font:inherit; }
+.drw-panel button { padding:4px 9px; border-radius:6px; border:1px solid #ffffff24; background:#192338; color:#e6edf8; cursor:pointer; font-size:11px; }
+.drw-tabs { display:flex; gap:6px; margin-bottom:8px; }
+.drw-tabs button[aria-pressed="true"] { background:#60a5fa26; border-color:#60a5fa; color:#bfdbfe; }
+.drw-files { display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto; margin-bottom:10px; }
+.drw-file { display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:6px; border:1px solid #ffffff16; background:#121928; }
+.drw-file.active { border-color:#60a5fa88; background:#182640; }
+.drw-file-btn { flex:1; display:flex; align-items:center; gap:6px; text-align:left; border:0!important; background:transparent!important; padding:2px!important; min-width:0; }
+.drw-badge { font-family:monospace; color:#fbbf24; flex:none; }
+.drw-path { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.drw-mini { padding:2px 7px!important; font-size:10px!important; }
+.drw-diff { border:1px solid #ffffff1e; border-radius:8px; overflow:hidden; background:#0c1220; }
+.drw-diff-meta { display:flex; justify-content:space-between; padding:6px 9px; background:#131d30; border-bottom:1px solid #ffffff1a; }
+.drw-add { color:#4ade80; }
+.drw-del { color:#f87171; }
+.drw-hunk { border-bottom:1px solid #ffffff14; }
+.drw-hunk-head { display:flex; justify-content:space-between; align-items:center; padding:4px 8px; background:#162033; color:#93c5fd; font-size:11px; }
+.drw-lines { max-height:240px; overflow:auto; font-family:ui-monospace,Consolas,monospace; font-size:11px; }
+.drw-line { display:grid; grid-template-columns:34px 34px 1fr; padding:1px 6px; white-space:pre; }
+.drw-line.drw-add { background:#143824; color:#bbf7d0; }
+.drw-line.drw-del { background:#3a161c; color:#fecaca; }
+.drw-ln { color:#64748b; user-select:none; }
+.drw-commit { padding:6px 8px; border:1px solid #ffffff14; border-radius:6px; background:#121928; }
+.drw-commit small { color:#93a6c8; }
+.drw-muted { color:#93a6c8; }
+.drw-notice { margin-top:8px; padding:6px 8px; border-radius:6px; background:#1c2940; color:#93c5fd; font-size:11px; }
+.drw-mask { position:fixed; inset:0; z-index:9998; background:#00000070; display:grid; place-items:center; padding:16px; }
+.drw-modal { width:min(720px,100%); background:#0f1624; border:1px solid #2b3a59; border-radius:12px; box-shadow:0 16px 48px #000a; }
+.drw-tbtn { width:28px; height:28px; display:inline-grid; place-items:center; border:0; border-radius:6px; background:transparent; color:inherit; cursor:pointer; }
+.drw-tbtn:hover { background:#ffffff14; }

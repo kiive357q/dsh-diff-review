@@ -1,0 +1,6 @@
+url: https://github.com/kiive357q/dsh-diff-review
+name: kiive357q/dsh-diff-review
+category: git
+description:
+  en: Interactive Git diff viewer, hunk review quote copy, file staging, and commit log workbench for DeepSeek Harness.
+  zh: 面向 DeepSeek Harness 的交互式 Git 差异审阅、按块复制审阅引用、单文件暂存与提交日志工作台。
