@@ -1,7 +1,7 @@
 {
   "name": "dsh-diff-review",
-  "version": "0.1.0",
-  "description": "Interactive Git diff, hunk review, and file staging workbench for DeepSeek Harness (right-sidebar diff viewer, hunk review copy, commit log, /diff & /git-log).",
+  "version": "0.2.0",
+  "description": "Interactive Git diff, Unified/Side-by-Side hunk review, commit detail inspector, branch list & staging workbench for DeepSeek Harness (/diff, /git-log, /git-branches, /git-show).",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

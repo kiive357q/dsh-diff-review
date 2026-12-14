@@ -1,4 +1,12 @@
-import { getCommitLog, getFileDiff, getRepoStatus, stageFile, unstageFile } from './git-core.mjs';
+import {
+  getBranches,
+  getCommitDetail,
+  getCommitLog,
+  getFileDiff,
+  getRepoStatus,
+  stageFile,
+  unstageFile,
+} from './git-core.mjs';
 
 export const name = 'diff-review';
 export const inject = ['webServer'];
@@ -58,8 +66,17 @@ export async function apply(ctx) {
           return;
         }
         if (req.method === 'GET' && sub === '/log') {
-          const limit = Number(url.searchParams.get('limit') || '15');
+          const limit = Number(url.searchParams.get('limit') || '20');
           sendJson(res, 200, await getCommitLog(qCwd, limit));
+          return;
+        }
+        if (req.method === 'GET' && sub === '/branches') {
+          sendJson(res, 200, await getBranches(qCwd));
+          return;
+        }
+        if (req.method === 'GET' && sub === '/commit') {
+          const hash = url.searchParams.get('hash') || '';
+          sendJson(res, 200, await getCommitDetail(qCwd, hash));
           return;
         }
         if (req.method === 'POST' && (sub === '/stage' || sub === '/unstage')) {
@@ -124,5 +141,44 @@ export async function apply(ctx) {
         }
       },
     }), 'diff-review: /git-log');
+
+    cmdCtx.effect(() => commands.register({
+      name: 'git-branches',
+      description: 'List local Git branches sorted by latest commit (zero LLM tokens)',
+      handler: async () => {
+        try {
+          const out = await getBranches(defaultCwd());
+          if (!out.branches.length) return { kind: 'success', text: 'No local branches found.' };
+          const text = out.branches
+            .map((b) => `${b.current ? '* ' : '  '}${b.name} (${b.hash}, ${b.relDate}) — ${b.subject}`)
+            .join('\n');
+          return { kind: 'success', text };
+        } catch (err) {
+          return { kind: 'error', text: `Git branches error: ${err.message}` };
+        }
+      },
+    }), 'diff-review: /git-branches');
+
+    cmdCtx.effect(() => commands.register({
+      name: 'git-show',
+      description: 'Inspect changed files and line counts of a Git commit hash (zero LLM tokens)',
+      input: '<commit-hash>',
+      handler: async (inv) => {
+        const hash = String(inv?.rawInput ?? '').trim();
+        if (!hash) return { kind: 'error', text: 'Usage: /git-show <commit-hash>' };
+        try {
+          const c = await getCommitDetail(defaultCwd(), hash);
+          const fileRows = c.files.slice(0, 25).map((f) => `  • ${f.file} (+${f.additions} / -${f.deletions})`);
+          const text = [
+            `Commit ${c.hash} · ${c.subject}`,
+            `Author: ${c.author} (${c.relDate}) · +${c.additions} / -${c.deletions} across ${c.fileCount} file(s)`,
+            ...fileRows,
+          ].join('\n');
+          return { kind: 'success', text };
+        } catch (err) {
+          return { kind: 'error', text: `Git show error: ${err.message}` };
+        }
+      },
+    }), 'diff-review: /git-show');
   });
 }

@@ -1,14 +1,17 @@
 /**
- * Safe, zero-shell-interpolation Git inspection & unified diff hunk parser.
+ * Safe, zero-shell-interpolation Git inspection, commit review, branch listing & diff parser.
  */
 
 import { execFile } from 'node:child_process';
 import { isAbsolute, normalize, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { parseMultiFileDiff, parseUnifiedDiff } from './diff-parser.mjs';
+
+export { parseMultiFileDiff, parseUnifiedDiff };
 
 const execFileAsync = promisify(execFile);
 
-export async function runGit(cwd, args, maxBuffer = 4 * 1024 * 1024) {
+export async function runGit(cwd, args, maxBuffer = 6 * 1024 * 1024) {
   const { stdout, stderr } = await execFileAsync('git', args, {
     cwd,
     maxBuffer,
@@ -36,44 +39,12 @@ export function validateRepoRelativePath(repoRoot, filePath) {
   return normalize(rel).replaceAll('\\', '/');
 }
 
-export function parseUnifiedDiff(diffText) {
-  const lines = String(diffText || '').split(/\r?\n/);
-  const hunks = [];
-  let current = null;
-  let oldLine = 0;
-  let newLine = 0;
-  let additions = 0;
-  let deletions = 0;
-
-  for (const line of lines) {
-    const hdr = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/.exec(line);
-    if (hdr) {
-      oldLine = Number(hdr[1]);
-      newLine = Number(hdr[3]);
-      current = {
-        header: line,
-        oldStart: oldLine,
-        oldCount: Number(hdr[2] ?? 1),
-        newStart: newLine,
-        newCount: Number(hdr[4] ?? 1),
-        context: hdr[5].trim(),
-        lines: [],
-      };
-      hunks.push(current);
-      continue;
-    }
-    if (!current) continue;
-    if (line.startsWith('+') && !line.startsWith('+++')) {
-      additions += 1;
-      current.lines.push({ type: 'add', text: line.slice(1), oldLine: null, newLine: newLine++ });
-    } else if (line.startsWith('-') && !line.startsWith('---')) {
-      deletions += 1;
-      current.lines.push({ type: 'del', text: line.slice(1), oldLine: oldLine++, newLine: null });
-    } else if (line.startsWith(' ')) {
-      current.lines.push({ type: 'ctx', text: line.slice(1), oldLine: oldLine++, newLine: newLine++ });
-    }
+export function validateCommitHash(hash) {
+  const raw = String(hash || '').trim();
+  if (!/^[0-9a-f]{4,40}$/i.test(raw)) {
+    throw new Error('Invalid commit hash (expected 4-40 hex chars)');
   }
-  return { additions, deletions, hunks };
+  return raw;
 }
 
 export async function getRepoStatus(cwd) {
@@ -144,6 +115,75 @@ export async function getCommitLog(cwd, limit = 15) {
       return { hash, author, relDate, subject };
     });
   return { ok: true, root, commits };
+}
+
+export async function getBranches(cwd) {
+  const root = await resolveRepoRoot(cwd);
+  const sep = '\x1f';
+  let stdout = '';
+  try {
+    const res = await runGit(root, [
+      'for-each-ref',
+      '--sort=-committerdate',
+      `--format=%(HEAD)${sep}%(refname:short)${sep}%(objectname:short)${sep}%(committerdate:relative)${sep}%(subject)`,
+      'refs/heads',
+    ]);
+    stdout = res.stdout;
+  } catch {
+    return { ok: true, root, branches: [] };
+  }
+  const branches = stdout
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((ln) => {
+      const [head, name, hash, relDate, subject] = ln.split(sep);
+      return {
+        current: head === '*',
+        name,
+        hash,
+        relDate,
+        subject,
+      };
+    });
+  return { ok: true, root, branches };
+}
+
+export async function getCommitDetail(cwd, hash) {
+  const root = await resolveRepoRoot(cwd);
+  const safeHash = validateCommitHash(hash);
+  const sep = '\x1f';
+  const { stdout: metaRaw } = await runGit(root, [
+    'show',
+    '-s',
+    `--format=%H${sep}%h${sep}%an${sep}%ad${sep}%ar${sep}%s`,
+    '--date=iso-strict',
+    safeHash,
+  ]);
+  const [fullHash, shortHash, author, isoDate, relDate, subject] = metaRaw.trim().split(sep);
+  const { stdout: patchRaw } = await runGit(root, [
+    'show',
+    '--no-color',
+    '--format=',
+    '-U3',
+    safeHash,
+  ]);
+  const files = parseMultiFileDiff(patchRaw);
+  const additions = files.reduce((acc, f) => acc + f.additions, 0);
+  const deletions = files.reduce((acc, f) => acc + f.deletions, 0);
+  return {
+    ok: true,
+    root,
+    hash: shortHash || safeHash,
+    fullHash: fullHash || safeHash,
+    author: author || '',
+    isoDate: isoDate || '',
+    relDate: relDate || '',
+    subject: subject || '',
+    additions,
+    deletions,
+    fileCount: files.length,
+    files,
+  };
 }
 
 export async function stageFile(cwd, filePath) {
